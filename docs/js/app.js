@@ -3,7 +3,7 @@
   'use strict';
 
   var STORE_KEY = 'counterpointer-clone-v1';
-  var APP_VERSION = '1.3';
+  var APP_VERSION = '1.4';
   var APP_BUILD = '2026-12-14';
   var T = Theory;
 
@@ -28,6 +28,7 @@
     revealed: false,
     playIndex: null,
     playing: false,
+    playBeat: null,
     width: null,
     tempo: 84,
     tempoMax: 150,
@@ -214,6 +215,7 @@
       mobile: state.mobile
     });
     renderEmptyHint();
+    if (state.playing && state.playBeat != null && svg._cp) svg._cp.setPlayhead(state.playBeat);
     // vertikal zentrieren, solange das Notenbild in das Blatt passt
     var svgH = parseInt(svg.getAttribute('height'), 10) || 0;
     panel.style.alignItems = svgH + 24 < panel.clientHeight ? 'center' : 'flex-start';
@@ -596,6 +598,45 @@
     if (m) m.textContent = state.playing ? '⏸' : t('touch.play');
   }
 
+  /* Playhead-Uhr: läuft unabhängig vom Audio-Scheduler (rAF), damit die Linie
+     auch dann mitläuft, wenn WebKit Timer drosselt. */
+  var playRaf = null;
+
+  function startPlayheadClock(totalBeats) {
+    stopPlayheadClock();
+    var start = (window.performance && performance.now) ? performance.now() : Date.now();
+    state.playBeat = 0;
+
+    function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+    function frame() {
+      if (!state.playing) { playRaf = null; return; }
+      var beat = (now() - start) / 1000 * (state.tempo / 60);
+      var svg = $('score');
+      if (beat >= totalBeats) {
+        state.playBeat = null;
+        state.playing = false;
+        state.playIndex = null;
+        if (svg && svg._cp) svg._cp.setPlayhead(null);
+        updatePlayButton();
+        playRaf = null;
+        return;
+      }
+      state.playBeat = beat;
+      if (svg && svg._cp) svg._cp.setPlayhead(beat);
+      playRaf = requestAnimationFrame(frame);
+    }
+    playRaf = requestAnimationFrame(frame);
+  }
+
+  function stopPlayheadClock() {
+    if (playRaf) cancelAnimationFrame(playRaf);
+    playRaf = null;
+    state.playBeat = null;
+    var svg = $('score');
+    if (svg && svg._cp) svg._cp.setPlayhead(null);
+  }
+
   /** Startet die Wiedergabe immer vom Anfang der Sequenz */
   function playScore() {
     var built = buildEvents($('onlyCp').checked);
@@ -604,27 +645,19 @@
     updatePlayButton();
     Sound.play(built.events, state.tempo, {
       metronome: $('metronome').checked,
-      ticks: built.ticks,
-      onTick: function (index) {
-        state.playIndex = index;
-        renderScore();
-      },
-      onEnd: function () {
-        state.playing = false;
-        state.playIndex = null;
-        updatePlayButton();
-        renderScore();
-      }
+      onEnd: function () { /* Playhead-Uhr beendet sich selbst */ }
     });
+    var total = state.cf.length * 4;   // ein Takt = 4 Beats, letzter Takt endet auf Beat Anzahl×4
+    startPlayheadClock(total);
   }
 
-  /** Echte Pause: sofortiger Stopp von Tönen und Metronom, danach Start von vorne */
+  /** Echte Pause: sofortiger Stopp von Tönen, Metronom und Playhead */
   function pausePlay(silent) {
     Sound.stop();
+    stopPlayheadClock();
     state.playing = false;
     state.playIndex = null;
     updatePlayButton();
-    renderScore();
     if (!silent) flash(t('toast.paused'));
   }
 

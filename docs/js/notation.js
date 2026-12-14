@@ -158,7 +158,9 @@ var Notation = (function () {
       var slotW = isLast ? geom.measureW : geom.measureW / slots;   // Schlusston: ganze Note über den Takt
       var pos = isLast ? 0 : Theory.posOfIndex(i, species);
       var x = geom.lm + localMeasure * geom.measureW + pos * (geom.measureW / slots);
-      out.push({ index: i, x: x, w: slotW, sys: sys, isLast: isLast });
+      var beatDur = isLast ? 4 : 4 / slots;
+      var startBeat = isLast ? (state.cf.length - 1) * 4 : i * (4 / slots);
+      out.push({ index: i, x: x, w: slotW, sys: sys, isLast: isLast, startBeat: startBeat, beatDur: beatDur });
     }
     return out;
   }
@@ -265,15 +267,7 @@ var Notation = (function () {
         'class': 'slot-selected', rx: 6
       }, gSel);
     }
-    // Wiedergabe-Hervorhebung
-    if (state.playIndex != null && slotsG[state.playIndex]) {
-      var pg = slotsG[state.playIndex];
-      el('rect', {
-        x: pg.x + 2, y: pg.sys.upperTop - 8,
-        width: pg.w - 4, height: (pg.sys.lowerTop + STAFF_H) - pg.sys.upperTop + 20,
-        'class': 'slot-playing', rx: 6
-      }, gSel);
-    }
+
 
     /** Zeichnet eine Note auf ein System */
     function drawNote(g, pitch, x, staffTopY, clef, kind, opts) {
@@ -380,6 +374,39 @@ var Notation = (function () {
       }
     }
 
+    /* --- Playhead (mitlaufende Linie) --- */
+    var phGroup = el('g', { 'class': 'playhead', opacity: 0 }, svg);
+    var firstSys = geom.systems[0];
+    el('line', {
+      x1: 0, x2: 0,
+      y1: firstSys.upperTop - 12,
+      y2: firstSys.lowerTop + STAFF_H + 12,
+      'class': 'playhead-line'
+    }, phGroup);
+    el('path', { d: 'M -6 0 L 6 0 L 0 8 Z', 'class': 'playhead-head' }, phGroup);
+
+    function setPlayhead(beat) {
+      if (beat == null) { phGroup.setAttribute('opacity', 0); return; }
+      var sgHit = null;
+      for (var k = 0; k < slotsG.length; k++) {
+        var s = slotsG[k];
+        if (beat >= s.startBeat && beat < s.startBeat + s.beatDur) { sgHit = s; break; }
+      }
+      if (!sgHit) {
+        var lastSlot = slotsG[slotsG.length - 1];
+        if (lastSlot && beat >= lastSlot.startBeat) sgHit = lastSlot;
+      }
+      if (!sgHit) { phGroup.setAttribute('opacity', 0); return; }
+      var frac = Math.min(1, Math.max(0, (beat - sgHit.startBeat) / sgHit.beatDur));
+      var px = sgHit.x + frac * sgHit.w;
+      // Linie an das System der aktuellen Position anpassen
+      var lineEl = phGroup.firstChild;
+      lineEl.setAttribute('y1', sgHit.sys.upperTop - 12);
+      lineEl.setAttribute('y2', sgHit.sys.lowerTop + STAFF_H + 12);
+      phGroup.setAttribute('transform', 'translate(' + px + ',0)');
+      phGroup.setAttribute('opacity', 1);
+    }
+
     // Klick-Zonen (unsichtbar) je Slot und System
     var hit = [];
     slotsG.forEach(function (sg) {
@@ -396,6 +423,7 @@ var Notation = (function () {
     svg._cp = {
       geom: geom,
       slots: slotsG,
+      setPlayhead: setPlayhead,
       dots: dots,
       hit: hit,
       clefUpper: clefUpper,

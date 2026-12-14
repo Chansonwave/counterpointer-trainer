@@ -260,7 +260,11 @@ button { font: inherit; cursor: pointer; }
 .tie { fill: none; stroke: var(--ink); stroke-width: 1.8; }
 
 .slot-selected { fill: rgba(226, 178, 92, .16); stroke: rgba(226, 178, 92, .55); stroke-width: 1.2; }
-.slot-playing { fill: rgba(78, 201, 164, .16); stroke: rgba(78, 201, 164, .5); stroke-width: 1.2; }
+
+/* mitlaufender Playhead */
+.playhead { pointer-events: none; }
+.playhead-line { stroke: #1f8f75; stroke-width: 2; stroke-linecap: round; opacity: .85; }
+.playhead-head { fill: #1f8f75; }
 
 .badge { stroke: #fbf8f1; stroke-width: 1.6; }
 .badge-error { fill: var(--bad); }
