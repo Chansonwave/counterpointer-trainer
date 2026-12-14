@@ -440,6 +440,12 @@ button { font: inherit; cursor: pointer; }
 .lang-seg button { padding: 9px 18px; font-size: 13px; }
 .set-block .field.range input[type=range] { width: 220px; accent-color: var(--accent); }
 .set-block .muted.small { margin: 6px 0 10px; }
+.build-badge {
+  display: inline-block; margin: 0 0 16px;
+  font-size: 10.5px; letter-spacing: .4px; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 7px; padding: 3px 8px;
+  background: var(--panel-2);
+}
 
 /* ---------- Toast ---------- */
 

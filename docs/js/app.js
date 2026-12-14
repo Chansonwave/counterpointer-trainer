@@ -3,6 +3,8 @@
   'use strict';
 
   var STORE_KEY = 'counterpointer-clone-v1';
+  var APP_VERSION = '1.3';
+  var APP_BUILD = '2026-12-14';
   var T = Theory;
 
   var store = {
@@ -718,6 +720,7 @@
     setText('tempoMaxVal', String(state.tempoMax));
     var bytes = 0;
     try { bytes = (localStorage.getItem(STORE_KEY) || '').length; } catch (e) { }
+    setText('versionInfo', t('settings.version', { v: APP_VERSION, b: APP_BUILD }));
     setText('storageInfo', t('settings.storageInfo', {
       kb: (bytes / 1024).toFixed(1),
       done: progressModel().done,

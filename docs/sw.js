@@ -1,5 +1,5 @@
 /* sw.js — Offline-Cache für den Kontrapunkt-Trainer (PWA) */
-const CACHE = 'counterpointer-v4';
+const CACHE = 'counterpointer-v5';
 const ASSETS = [
   './',
   './index.html',

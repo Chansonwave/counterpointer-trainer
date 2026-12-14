@@ -137,6 +137,7 @@ var I18n = (function () {
       'hint.legendBottom': 'unten',
       'hint.emptyUpper': 'Klicke in das obere System, um deine erste Note über dem Cantus firmus zu setzen.',
       'hint.emptyLower': 'Klicke in das untere System, um deine erste Note unter dem Cantus firmus zu setzen.',
+      'settings.version': 'Version {{v}} · Build {{b}}',
       'settings.storageInfo': '{{kb}} KB lokal gespeichert · {{done}} von {{total}} Übungen geschafft.',
       'hint.keys': 'Klick = Note setzen · Rechtsklick = löschen · ↑↓ = Tonhöhe · Shift+↑↓ = Oktave · A–G = Tonname · ←→ = Takt wählen · Leertaste = hören · ⌘Z = rückgängig',
 
@@ -333,6 +334,7 @@ var I18n = (function () {
       'hint.legendBottom': 'bottom',
       'hint.emptyUpper': 'Click into the upper staff to place your first note above the cantus firmus.',
       'hint.emptyLower': 'Click into the lower staff to place your first note below the cantus firmus.',
+      'settings.version': 'Version {{v}} · build {{b}}',
       'settings.storageInfo': '{{kb}} KB stored locally · {{done}} of {{total}} exercises done.',
       'hint.keys': 'Click = place a note · right click = delete · ↑↓ = pitch · Shift+↑↓ = octave · A–G = note name · ←→ = choose bar · space = listen · ⌘Z = undo',
 
