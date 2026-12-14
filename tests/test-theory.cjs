@@ -73,7 +73,7 @@ ok(r.errors.some(e => e.rule === 'parallel' && e.index === 1), 'Parallele an Ind
 ex = base(1, 'ionian');
 ex.line[0] = 72; ex.line[1] = 74; // C5 über C4, D5 über D4
 r = T.evaluate(ex);
-ok(r.errors.some(e => e.rule === 'parallel' && /Oktaven/.test(e.message)), 'Parallele Oktaven werden gemeldet', rules(r).join(','));
+ok(r.errors.some(e => e.rule === 'parallel' && e.key === 'rule.parallelOct'), 'Parallele Oktaven werden gemeldet', rules(r).join(','));
 
 // 3) Dissonanz in 1. Gattung
 ex = base(1, 'ionian');
@@ -217,8 +217,33 @@ console.log('\n[Korrekte Lösung 1. Gattung, Unterstimme über C]');
 const good = ['C5', 'A4', 'G4', 'A4', 'B4', 'D5', 'C5', 'B4', 'A4', 'C5', 'B4', 'C5'].map(T.parsePitch);
 let exGood = { species: 1, mode: 'ionian', cf: cfC, voice: 'upper', line: good };
 r = T.evaluate(exGood);
-console.log('  Fehler:', r.errors.map(e => e.index + ':' + e.rule + ' (' + e.message + ')').join(' | ') || 'keine');
+console.log('  Fehler:', r.errors.map(e => e.index + ':' + e.rule + ' (' + e.key + ')').join(' | ') || 'keine');
 ok(r.errorCount === 0, 'Handgebaute Lösung ist fehlerfrei (nur Warnungen erlaubt)', JSON.stringify(r.errors));
+
+/* ---------- Sprachschlüssel der Engine ---------- */
+console.log('\n[Regel-Schlüssel vorhanden]');
+const i18nSandbox = { module: { exports: {} }, exports: {}, console, document: { documentElement: {} }, window: {} };
+i18nSandbox.globalThis = i18nSandbox;
+vm.createContext(i18nSandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'i18n.js'), 'utf8'), i18nSandbox);
+const DICT = i18nSandbox.I18n.DICT;
+const missingKeys = [];
+for (const lang of ['de', 'en']) {
+  for (const key of Object.keys(DICT.de)) {
+    if (!DICT[lang][key]) missingKeys.push(lang + ':' + key);
+  }
+}
+ok(missingKeys.length === 0, 'Deutsch und Englisch sind vollständig', missingKeys.slice(0, 6).join(', '));
+// jeder Regel-Schlüssel der Engine muss übersetzt sein
+const ruleKeys = new Set();
+function collect(ex) {
+  const res = T.evaluate(ex);
+  res.errors.forEach(e => ruleKeys.add(e.key));
+}
+collect({ species: 1, mode: 'ionian', cf: cfC, voice: 'upper', line: cfC.map((p, i) => i === 0 ? p + 12 : p + 7) });
+collect({ species: 4, mode: 'ionian', cf: cfC, voice: 'upper', line: T.emptyLine(cfC.length, 4) });
+const untranslated = [...ruleKeys].filter(k => k && !DICT.de[k]);
+ok(untranslated.length === 0, 'Alle Regeltexte sind übersetzt', untranslated.join(','));
 
 console.log('\n==== ' + pass + ' bestanden, ' + fail + ' fehlgeschlagen ====');
 process.exit(fail ? 1 : 0);

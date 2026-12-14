@@ -22,17 +22,18 @@
     <div class="brand">
       <div class="brand-mark">𝄞</div>
       <div class="brand-text">
-        <div class="brand-title">Counterpointer</div>
-        <div class="brand-sub">Kontrapunkt-Trainer · Species nach Fux</div>
+        <div class="brand-title" data-i18n="app.title">Counterpointer</div>
+        <div class="brand-sub" data-i18n="app.subtitle">Kontrapunkt-Trainer · Species nach Fux</div>
       </div>
     </div>
     <nav class="species-tabs" id="speciesTabs"></nav>
     <div class="top-actions">
-      <button id="btnSolution" class="ghost small" title="Eine regelkonforme Beispiel-Gegenstimme eintragen">💡 Musterlösung</button>
-      <button id="btnMidi" class="ghost small">MIDI…</button>
-      <button id="btnClear" class="ghost small">Leeren</button>
-      <button id="btnGuide" class="ghost">Leitfaden</button>
-      <div class="solved-chip" title="Übungen ohne Fehler abgeschlossen">✓ <span id="stSolved">0</span></div>
+      <button id="btnSolution" class="ghost small" data-i18n="transport.solution" data-i18n-title="transport.solutionTitle">💡 Musterlösung</button>
+      <button id="btnMidi" class="ghost small" data-i18n="transport.midi">MIDI…</button>
+      <button id="btnClear" class="ghost small" data-i18n="transport.clear">Leeren</button>
+      <button id="btnGuide" class="ghost" data-i18n="transport.guide">Leitfaden</button>
+      <button id="btnSettings" class="ghost small" data-i18n="transport.settings" data-i18n-title="settings.title">⚙︎ Einstellungen</button>
+      <div class="solved-chip" data-i18n-title="app.solvedChip">✓ <span id="stSolved">0</span></div>
     </div>
   </header>
 
@@ -45,16 +46,16 @@
           <span id="exMeta" class="ex-meta"></span>
         </div>
         <div class="ex-controls">
-          <label class="field">Modus
+          <label class="field"><span data-i18n="ex.mode">Modus</span>
             <select id="modeSel"></select>
           </label>
-          <label class="field">Cantus firmus
+          <label class="field"><span data-i18n="ex.cf">Cantus firmus</span>
             <select id="cfSel"></select>
           </label>
-          <button id="btnRandom" class="ghost small">Zufalls-CF</button>
+          <button id="btnRandom" class="ghost small" data-i18n="ex.random">Zufalls-CF</button>
           <div class="seg" id="voiceSeg">
-            <button data-voice="upper">Gegenstimme oben</button>
-            <button data-voice="lower">Gegenstimme unten</button>
+            <button data-voice="upper" data-i18n="ex.voiceUpper">Gegenstimme oben</button>
+            <button data-voice="lower" data-i18n="ex.voiceLower">Gegenstimme unten</button>
           </div>
         </div>
       </section>
@@ -66,36 +67,36 @@
       </section>
 
       <div class="touch-tools">
-        <button id="btnDel" class="ghost small">⌫ Note löschen</button>
-        <button id="btnUndo" class="ghost small">↶ Rückgängig</button>
-        <button id="btnPlayM" class="ghost small">▶ Hören</button>
-        <span class="touch-hint">Tippe ins System = Note setzen · nochmal auf denselben Ton = löschen</span>
+        <button id="btnDel" class="ghost small" data-i18n="touch.del">⌫ Note löschen</button>
+        <button id="btnUndo" class="ghost small" data-i18n="touch.undo">↶ Rückgängig</button>
+        <button id="btnPlayM" class="ghost small" data-i18n="touch.play">▶ Hören</button>
+        <span class="touch-hint" data-i18n="touch.hint">Tippe ins System = Note setzen · nochmal auf denselben Ton = löschen</span>
       </div>
 
       <section class="transport">
-        <button id="btnPlay" class="primary">▶ Abspielen</button>
-        <button id="btnStop" class="ghost">■ Stopp</button>
-        <label class="field range">Tempo
-          <input type="range" id="tempo" min="48" max="132" step="2" value="80">
-          <span class="val" id="tempoVal">80</span>
+        <button id="btnPlay" class="primary" data-i18n="transport.play">▶ Abspielen</button>
+        <button id="btnStop" class="ghost" data-i18n="transport.stop">■ Stopp</button>
+        <label class="field range"><span data-i18n="transport.tempo">Tempo</span>
+          <input type="range" id="tempo" min="40" max="150" step="2" value="84">
+          <span class="val" id="tempoVal">84</span>
         </label>
-        <label class="chk"><input type="checkbox" id="onlyCp"> nur Gegenstimme</label>
-        <label class="chk"><input type="checkbox" id="metronome"> Metronom</label>
+        <label class="chk"><input type="checkbox" id="onlyCp"> <span data-i18n="transport.onlyCp">nur Gegenstimme</span></label>
+        <label class="chk"><input type="checkbox" id="metronome"> <span data-i18n="transport.metronome">Metronom</span></label>
         <div class="grow"></div>
-        <button id="btnEval" class="accent">✓ Prüfen <span class="kbd">Enter</span></button>
+        <button id="btnEval" class="accent"><span data-i18n="transport.eval">✓ Prüfen</span> <span class="kbd">Enter</span></button>
       </section>
     </main>
 
     <aside class="side">
       <section class="card status">
-        <div class="card-head">Bewertung</div>
+        <div class="card-head" data-i18n="status.title">Bewertung</div>
         <div class="stat-row">
           <div class="stat">
-            <div class="stat-label">Noten gesetzt</div>
+            <div class="stat-label" data-i18n="status.notes">Noten gesetzt</div>
             <div class="stat-value" id="stFilled">0 / 0</div>
           </div>
           <div class="stat">
-            <div class="stat-label">Fehler</div>
+            <div class="stat-label" data-i18n="status.errors">Fehler</div>
             <div class="stat-value big" id="stErrors">—</div>
           </div>
         </div>
@@ -107,21 +108,31 @@
         </div>
       </section>
 
+      <section class="card progress-card">
+        <div class="card-head" data-i18n="progress.title">Fortschritt</div>
+        <div class="prog-top">
+          <div class="prog-value" id="pgPercent">0 %</div>
+          <div class="prog-meta" id="pgCount">0 von 80</div>
+        </div>
+        <div class="bar prog-bar"><div class="bar-fill good" id="pgBar"></div></div>
+        <div class="prog-list" id="pgList"></div>
+      </section>
+
       <section class="card">
-        <div class="card-head">Rückmeldung</div>
+        <div class="card-head" data-i18n="fb.title">Rückmeldung</div>
         <div class="fb-list" id="fbList"></div>
       </section>
 
       <section class="card">
-        <div class="card-head">Ausgewählter Ton</div>
+        <div class="card-head" data-i18n="span.title">Ausgewählter Ton</div>
         <div id="spanInfo"></div>
       </section>
 
       <section class="card hint">
-        <div class="card-head">Gattung im Blick</div>
+        <div class="card-head" data-i18n="hint.title">Gattung im Blick</div>
         <div class="staff-legend" id="staffLegend"></div>
         <p id="speciesSummary"></p>
-        <p class="keys muted small">
+        <p class="keys muted small" data-i18n="hint.keys">
           Klick = Note setzen · Rechtsklick = löschen · ↑↓ = Tonhöhe · Shift+↑↓ = Oktave ·
           A–G = Tonname · ←→ = Takt wählen · Leertaste = hören · ⌘Z = rückgängig
         </p>
@@ -134,14 +145,48 @@
   <div class="modal-inner">
     <div class="modal-head">
       <div class="guide-tabs" id="guideTabs"></div>
-      <button id="guideClose" class="ghost small">Schließen ✕</button>
+      <button id="guideClose" class="ghost small"><span data-i18n="settings.close">Schließen</span> ✕</button>
     </div>
     <div class="modal-body" id="guideBody"></div>
   </div>
 </div>
 
+<div class="modal hidden" id="settingsModal">
+  <div class="modal-inner settings-inner">
+    <div class="modal-head">
+      <strong data-i18n="settings.title">Einstellungen</strong>
+      <button id="settingsClose" class="ghost small"><span data-i18n="settings.close">Schließen</span> ✕</button>
+    </div>
+    <div class="modal-body">
+      <section class="set-block">
+        <h3 data-i18n="settings.language">Sprache</h3>
+        <p class="muted small" data-i18n="settings.languageHint">Gilt für die gesamte App — auch für die Fachbegriffe und Regeltexte.</p>
+        <div class="seg lang-seg" id="langSeg">
+          <button data-lang="de">Deutsch</button>
+          <button data-lang="en">English</button>
+        </div>
+      </section>
+
+      <section class="set-block">
+        <h3 data-i18n="settings.tempo">Höchstes Übungstempo</h3>
+        <label class="field range">
+          <input type="range" id="tempoMax" min="90" max="150" step="2" value="150">
+          <span class="val" id="tempoMaxVal">150</span>
+        </label>
+      </section>
+
+      <section class="set-block">
+        <h3 data-i18n="settings.data">Daten</h3>
+        <button id="btnResetProgress" class="ghost small" data-i18n="progress.reset">Fortschritt zurücksetzen</button>
+        <p class="muted small" id="storageInfo"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
+<script src="js/i18n.js"></script>
 <script src="js/theory.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/notation.js"></script>

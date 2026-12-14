@@ -1,7 +1,7 @@
 /* audio.js — einfacher WebAudio-Synth für Wiedergabe und Notenvorschau */
 var Sound = (function () {
   'use strict';
-  var ctx = null, master = null, timerList = [], playing = false;
+  var ctx = null, master = null, timerList = [], playing = false, active = [];
 
   function ensure() {
     if (!ctx) {
@@ -59,6 +59,12 @@ var Sound = (function () {
     osc3.connect(o3); o3.connect(filt);
 
     [osc1, osc2, osc3].forEach(function (o) {
+      active.push(o);
+      o.onended = function () {
+        var idx = active.indexOf(o);
+        if (idx >= 0) active.splice(idx, 1);
+        try { o.disconnect(); } catch (e) { }
+      };
       o.start(when);
       o.stop(when + dur + 0.2);
     });
@@ -79,6 +85,12 @@ var Sound = (function () {
     o.type = 'square';
     o.frequency.value = accent ? 1800 : 1200;
     o.connect(g);
+    active.push(o);
+    o.onended = function () {
+      var idx = active.indexOf(o);
+      if (idx >= 0) active.splice(idx, 1);
+      try { o.disconnect(); } catch (e) { }
+    };
     o.start(when); o.stop(when + 0.07);
   }
 
@@ -121,19 +133,21 @@ var Sound = (function () {
     timerList.push(endId);
   }
 
+  /** Sofortiger Stopp: alle geplanten und klingenden Töne werden beendet */
   function stop() {
     timerList.forEach(clearTimeout);
     timerList = [];
     playing = false;
-    if (ctx) {
-      // laufende Töne ausblenden
+    active.forEach(function (o) {
+      try { o.stop(0); } catch (e) { }
+      try { o.disconnect(); } catch (e) { }
+    });
+    active = [];
+    if (ctx && master) {
       try {
         var now = ctx.currentTime;
         master.gain.cancelScheduledValues(now);
-        master.gain.setTargetAtTime(0.0001, now, 0.02);
-        setTimeout(function () {
-          if (master) master.gain.setTargetAtTime(0.85, (ctx.currentTime || now) + 0.05, 0.02);
-        }, 90);
+        master.gain.setValueAtTime(0.85, now);
       } catch (e) { }
     }
   }

@@ -87,12 +87,12 @@
   /* ---------- Modi ---------- */
 
   var MODES = {
-    ionian: { key: 'ionian', name: 'Ionisch (Dur)', tonicPc: 0, steps: [0, 2, 4, 5, 7, 9, 11], tonicName: 'C' },
-    dorian: { key: 'dorian', name: 'Dorisch', tonicPc: 2, steps: [0, 2, 3, 5, 7, 9, 10], tonicName: 'D' },
-    phrygian: { key: 'phrygian', name: 'Phrygisch', tonicPc: 4, steps: [0, 1, 3, 5, 7, 8, 10], tonicName: 'E' },
-    lydian: { key: 'lydian', name: 'Lydisch', tonicPc: 5, steps: [0, 2, 4, 6, 7, 9, 11], tonicName: 'F' },
-    mixolydian: { key: 'mixolydian', name: 'Mixolydisch', tonicPc: 7, steps: [0, 2, 4, 5, 7, 9, 10], tonicName: 'G' },
-    aeolian: { key: 'aeolian', name: 'Äolisch (Moll)', tonicPc: 9, steps: [0, 2, 3, 5, 7, 8, 10], tonicName: 'A' }
+    ionian: { key: 'ionian', nameKey: 'mode.ionian', tonicPc: 0, steps: [0, 2, 4, 5, 7, 9, 11], tonicName: 'C' },
+    dorian: { key: 'dorian', nameKey: 'mode.dorian', tonicPc: 2, steps: [0, 2, 3, 5, 7, 9, 10], tonicName: 'D' },
+    phrygian: { key: 'phrygian', nameKey: 'mode.phrygian', tonicPc: 4, steps: [0, 1, 3, 5, 7, 8, 10], tonicName: 'E' },
+    lydian: { key: 'lydian', nameKey: 'mode.lydian', tonicPc: 5, steps: [0, 2, 4, 6, 7, 9, 11], tonicName: 'F' },
+    mixolydian: { key: 'mixolydian', nameKey: 'mode.mixolydian', tonicPc: 7, steps: [0, 2, 4, 5, 7, 9, 10], tonicName: 'G' },
+    aeolian: { key: 'aeolian', nameKey: 'mode.aeolian', tonicPc: 9, steps: [0, 2, 3, 5, 7, 8, 10], tonicName: 'A' }
   };
 
   function modeScalePcs(modeKey) {
@@ -114,37 +114,13 @@
 
   var SLOTS = { 1: 1, 2: 2, 3: 4, 4: 2, 5: 4 };
 
+  // Texte liegen in js/i18n.js (deutsch/englisch) — hier stehen nur Schlüssel.
   var SPECIES = {
-    1: {
-      key: 1, name: 'Erste Gattung', sub: 'Note gegen Note (ganze Noten)',
-      slots: 1, durations: [4],
-      summary: 'Zu jedem Ton des Cantus firmus schreibst du genau eine Note. Alles ist Konsonanz — hier lernst du das Gerüst: Konsonanzen, Parallelen, Melodieführung.',
-      checks: 'streng'
-    },
-    2: {
-      key: 2, name: 'Zweite Gattung', sub: 'Zwei Noten gegen eine (halbe Noten)',
-      slots: 2, durations: [2, 2],
-      summary: 'Zwei Noten pro CF-Ton. Die erste Hälfte eines Taktes ist Konsonanz, die zweite darf Dissonanz sein — aber nur als Durchgangs- oder Wechselnote.',
-      checks: 'streng'
-    },
-    3: {
-      key: 3, name: 'Dritte Gattung', sub: 'Vier Noten gegen eine (Viertel)',
-      slots: 4, durations: [1, 1, 1, 1],
-      summary: 'Vier Noten pro CF-Ton. Konsonanz auf den schweren Zählzeiten (1 und 3), Dissonanzen nur auf 2 und 4 als Durchgang/Wechsel.',
-      checks: 'streng'
-    },
-    4: {
-      key: 4, name: 'Vierte Gattung', sub: 'Synkopierte Halbe (Vorhalte)',
-      slots: 2, durations: [2, 2],
-      summary: 'Halbe Noten mit Synkope. Dissonanzen entstehen als Vorhalt: gehaltene Note, die dissonant wird und schrittweise abwärts aufgelöst wird.',
-      checks: 'streng'
-    },
-    5: {
-      key: 5, name: 'Fünfte Gattung', sub: 'Blühende Gegenstimme (Viertel)',
-      slots: 4, durations: [1, 1, 1, 1],
-      summary: 'Blühende Gegenstimme in Vierteln: schwere Zählzeit konsonant, Dissonanzen als Durchgang/Wechsel. Die Prüfung ist milder, weil viele Figurkombinationen stilistisch vertretbar sind.',
-      checks: 'mild'
-    }
+    1: { key: 1, nameKey: 'species.1.name', subKey: 'species.1.sub', shortKey: 'species.1.short', summaryKey: 'species.1.summary', slots: 1, durations: [4], checks: 'strict' },
+    2: { key: 2, nameKey: 'species.2.name', subKey: 'species.2.sub', shortKey: 'species.2.short', summaryKey: 'species.2.summary', slots: 2, durations: [2, 2], checks: 'strict' },
+    3: { key: 3, nameKey: 'species.3.name', subKey: 'species.3.sub', shortKey: 'species.3.short', summaryKey: 'species.3.summary', slots: 4, durations: [1, 1, 1, 1], checks: 'strict' },
+    4: { key: 4, nameKey: 'species.4.name', subKey: 'species.4.sub', shortKey: 'species.4.short', summaryKey: 'species.4.summary', slots: 2, durations: [2, 2], checks: 'strict' },
+    5: { key: 5, nameKey: 'species.5.name', subKey: 'species.5.sub', shortKey: 'species.5.short', summaryKey: 'species.5.summary', slots: 4, durations: [1, 1, 1, 1], checks: 'mild' }
   };
 
   /* ---------- Cantus firmi (Fux-Stil, handgeschrieben) ---------- */
@@ -152,14 +128,14 @@
   function cf(names) { return names.map(parsePitch); }
 
   var LIBRARY = [
-    { id: 'cf-ion-1', mode: 'ionian', title: 'Ionisch · ruhiger Bogen', notes: cf(['C4', 'D4', 'E4', 'F4', 'G4', 'F4', 'E4', 'D4', 'C4', 'E4', 'D4', 'C4']) },
-    { id: 'cf-ion-2', mode: 'ionian', title: 'Ionisch · weiter Ambitus', notes: cf(['C4', 'E4', 'D4', 'F4', 'E4', 'G4', 'F4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4']) },
-    { id: 'cf-dor-1', mode: 'dorian', title: 'Dorisch · klassisch', notes: cf(['D4', 'F4', 'E4', 'D4', 'G4', 'F4', 'A4', 'G4', 'F4', 'E4', 'D4']) },
-    { id: 'cf-dor-2', mode: 'dorian', title: 'Dorisch · wellenförmig', notes: cf(['D4', 'E4', 'F4', 'G4', 'A4', 'G4', 'F4', 'E4', 'F4', 'G4', 'F4', 'E4', 'D4']) },
-    { id: 'cf-phr-1', mode: 'phrygian', title: 'Phrygisch · schlicht', notes: cf(['E4', 'F4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F4', 'E4', 'G4', 'F4', 'E4']) },
-    { id: 'cf-lyd-1', mode: 'lydian', title: 'Lydisch · mit Quarte', notes: cf(['F4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F4', 'A4', 'G4', 'F4', 'E4', 'F4']) },
-    { id: 'cf-mix-1', mode: 'mixolydian', title: 'Mixolydisch · Cantus', notes: cf(['G4', 'A4', 'B4', 'C5', 'B4', 'A4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F4', 'G4']) },
-    { id: 'cf-aeo-1', mode: 'aeolian', title: 'Äolisch · getragen', notes: cf(['A4', 'C5', 'B4', 'A4', 'E4', 'F4', 'G4', 'A4', 'B4', 'A4', 'B4', 'A4']) }
+    { id: 'cf-ion-1', mode: 'ionian', titleKey: 'cf.cf-ion-1.title', notes: cf(['C4', 'D4', 'E4', 'F4', 'G4', 'F4', 'E4', 'D4', 'C4', 'E4', 'D4', 'C4']) },
+    { id: 'cf-ion-2', mode: 'ionian', titleKey: 'cf.cf-ion-2.title', notes: cf(['C4', 'E4', 'D4', 'F4', 'E4', 'G4', 'F4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4']) },
+    { id: 'cf-dor-1', mode: 'dorian', titleKey: 'cf.cf-dor-1.title', notes: cf(['D4', 'F4', 'E4', 'D4', 'G4', 'F4', 'A4', 'G4', 'F4', 'E4', 'D4']) },
+    { id: 'cf-dor-2', mode: 'dorian', titleKey: 'cf.cf-dor-2.title', notes: cf(['D4', 'E4', 'F4', 'G4', 'A4', 'G4', 'F4', 'E4', 'F4', 'G4', 'F4', 'E4', 'D4']) },
+    { id: 'cf-phr-1', mode: 'phrygian', titleKey: 'cf.cf-phr-1.title', notes: cf(['E4', 'F4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F4', 'E4', 'G4', 'F4', 'E4']) },
+    { id: 'cf-lyd-1', mode: 'lydian', titleKey: 'cf.cf-lyd-1.title', notes: cf(['F4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F4', 'A4', 'G4', 'F4', 'E4', 'F4']) },
+    { id: 'cf-mix-1', mode: 'mixolydian', titleKey: 'cf.cf-mix-1.title', notes: cf(['G4', 'A4', 'B4', 'C5', 'B4', 'A4', 'G4', 'A4', 'B4', 'A4', 'G4', 'F4', 'G4']) },
+    { id: 'cf-aeo-1', mode: 'aeolian', titleKey: 'cf.cf-aeo-1.title', notes: cf(['A4', 'C5', 'B4', 'A4', 'E4', 'F4', 'G4', 'A4', 'B4', 'A4', 'B4', 'A4']) }
   ];
 
   /* ---------- Prüfung des Cantus firmus ---------- */
@@ -299,8 +275,8 @@
     var modeKey = ex.mode && MODES[ex.mode] ? ex.mode : null;
     var total = totalSlots(cf.length, species);
     var errors = [];
-    var push = function (index, rule, message, severity) {
-      errors.push({ index: index, rule: rule, message: message, severity: severity || 'error' });
+    var push = function (index, rule, key, params, severity) {
+      errors.push({ index: index, rule: rule, key: key, params: params || null, severity: severity || 'error' });
     };
     var cfAt = function (i) {
       return cf[Math.min(cf.length - 1, measureOfIndex(i, species))];
@@ -312,14 +288,14 @@
     /* --- Vollständigkeit --- */
     var missing = 0;
     for (var i = 0; i < total; i++) if (line[i] == null) missing++;
-    if (missing > 0) push(-1, 'incomplete', missing + ' von ' + total + ' Noten fehlen noch.', 'info');
+    if (missing > 0) push(-1, 'incomplete', 'rule.incomplete', { n: missing, total: total }, 'info');
 
     /* --- Tonmaterial --- */
     for (var i2 = 0; i2 < total; i2++) {
       var p = cpAt(i2);
       if (p == null) continue;
       if (modeKey && !inMode(p, modeKey)) {
-        push(i2, 'mode', 'Note ' + nameOf(p) + ' gehört nicht zum Modus (' + MODES[modeKey].name + ').', 'warn');
+        push(i2, 'mode', 'rule.mode', { note: nameOf(p), mode: 'mode.' + modeKey }, 'warn');
       }
     }
 
@@ -357,30 +333,30 @@
       var strong = pos === 0;
 
       if (V.info.quality === null) {
-        push(v2, 'unclear', 'Intervall ' + nameOf(V.cp) + '–' + nameOf(V.cf) + ' ist melodisch unklar (übermäßig/vermindert).', 'error');
+        push(v2, 'unclear', 'rule.unclear', { a: nameOf(V.cp), b: nameOf(V.cf) }, 'error');
         continue;
       }
 
       if (species === 1) {
-        if (!V.consonant) push(v2, 'dissonance', 'Dissonanz (' + V.info.label + '): in der ersten Gattung sind nur Konsonanzen erlaubt.', 'error');
-        if (V.semis === 0 && v2 !== 0 && v2 !== total - 1) push(v2, 'unison', 'Einklang nur am Anfang und Ende.', 'warn');
+        if (!V.consonant) push(v2, 'dissonance', 'rule.dissonance1', { label: V.info.label }, 'error');
+        if (V.semis === 0 && v2 !== 0 && v2 !== total - 1) push(v2, 'unison', 'rule.unison', null, 'warn');
       } else if (species === 2) {
-        if (strong && !V.consonant) push(v2, 'dissonance-strong', 'Dissonanz (' + V.info.label + ') auf der schweren Zählzeit — hier muss Konsonanz stehen.', 'error');
-        if (!strong && !V.consonant && !isPassingOrNeighbor(line, v2)) push(v2, 'dissonance', 'Dissonanz (' + V.info.label + ') ist keine Durchgangs-/Wechselnote.', 'error');
+        if (strong && !V.consonant) push(v2, 'dissonance-strong', 'rule.dissonanceStrong', { label: V.info.label }, 'error');
+        if (!strong && !V.consonant && !isPassingOrNeighbor(line, v2)) push(v2, 'dissonance', 'rule.dissonancePassing', { label: V.info.label }, 'error');
       } else if (species === 3) {
-        if ((pos === 0 || pos === 2) && !V.consonant) push(v2, 'dissonance-strong', 'Dissonanz (' + V.info.label + ') auf Zählzeit ' + (pos + 1) + ' — schwere Viertel müssen konsonant sein.', 'error');
-        if ((pos === 1 || pos === 3) && !V.consonant && !isPassingOrNeighbor(line, v2)) push(v2, 'dissonance', 'Dissonanz (' + V.info.label + ') ist keine Durchgangs-/Wechselnote.', 'error');
+        if ((pos === 0 || pos === 2) && !V.consonant) push(v2, 'dissonance-strong', 'rule.dissonanceStrongBeat', { label: V.info.label, beat: pos + 1 }, 'error');
+        if ((pos === 1 || pos === 3) && !V.consonant && !isPassingOrNeighbor(line, v2)) push(v2, 'dissonance', 'rule.dissonancePassing', { label: V.info.label }, 'error');
       } else if (species === 4) {
         if (!V.consonant) {
           var held = v2 > 0 && line[v2 - 1] === line[v2];
           var next = v2 + 1 < total ? line[v2 + 1] : null;
           var resolvesDown = next != null && (line[v2] - next === 1 || line[v2] - next === 2);
-          if (!held) push(v2, 'suspension-prep', 'Dissonanz (' + V.info.label + ') ohne Vorbereitung — die Note muss gehalten werden (Synkope).', 'error');
-          else if (!resolvesDown) push(v2, 'suspension-resolve', 'Vorhalt löst nicht schrittweise abwärts auf.', 'error');
+          if (!held) push(v2, 'suspension-prep', 'rule.suspensionPrep', { label: V.info.label }, 'error');
+          else if (!resolvesDown) push(v2, 'suspension-resolve', 'rule.suspensionResolve', null, 'error');
         }
       } else if (species === 5) {
-        if (strong && !V.consonant) push(v2, 'dissonance-strong', 'Dissonanz (' + V.info.label + ') auf schwerer Zählzeit.', 'error');
-        if (!strong && !V.consonant && !isPassingOrNeighbor(line, v2)) push(v2, 'dissonance', 'Dissonanz (' + V.info.label + ') ist keine Durchgangs-/Wechselnote.', 'warn');
+        if (strong && !V.consonant) push(v2, 'dissonance-strong', 'rule.dissonanceStrong', { label: V.info.label }, 'error');
+        if (!strong && !V.consonant && !isPassingOrNeighbor(line, v2)) push(v2, 'dissonance', 'rule.dissonancePassing', { label: V.info.label }, 'warn');
       }
     }
 
@@ -389,10 +365,7 @@
       var A = vert[p2 - 1], B = vert[p2];
       if (!A || !B) continue;
       if (A.pclass && B.pclass && A.pclass === B.pclass) {
-        var msg = B.pclass === 'oct'
-          ? 'Parallele Oktaven/Einklänge.'
-          : 'Parallele Quinten.';
-        push(p2, 'parallel', msg, 'error');
+        push(p2, 'parallel', B.pclass === 'oct' ? 'rule.parallelOct' : 'rule.parallelFifth', null, 'error');
       }
     }
 
@@ -406,7 +379,7 @@
       var dirUp = Math.sign(up1 - up0), dirLo = Math.sign(lo1 - lo0);
       if (dirUp !== 0 && dirUp === dirLo) {
         if (Math.abs(up1 - up0) > 2) {
-          push(d, 'direct', 'Verdeckte ' + (Q.pclass === 'oct' ? 'Oktave' : 'Quinte') + ': beide Stimmen laufen gleich und die Oberstimme springt in die Konsonanz.', 'error');
+          push(d, 'direct', Q.pclass === 'oct' ? 'rule.directOct' : 'rule.directFifth', null, 'error');
         }
       }
     }
@@ -415,9 +388,9 @@
     for (var c = 0; c < total; c++) {
       var Vv = vert[c];
       if (!Vv) continue;
-      if (voice === 'upper' && Vv.cp < Vv.cf) push(c, 'cross', 'Stimmkreuzung: die Gegenstimme liegt unter dem Cantus firmus.', 'error');
-      if (voice === 'lower' && Vv.cp > Vv.cf) push(c, 'cross', 'Stimmkreuzung: die Gegenstimme liegt über dem Cantus firmus.', 'error');
-      if (Vv.semis > 16) push(c, 'spacing', 'Stimmenabstand größer als eine Dezime.', 'warn');
+      if (voice === 'upper' && Vv.cp < Vv.cf) push(c, 'cross', 'rule.crossAbove', null, 'error');
+      if (voice === 'lower' && Vv.cp > Vv.cf) push(c, 'cross', 'rule.crossBelow', null, 'error');
+      if (Vv.semis > 16) push(c, 'spacing', 'rule.spacing', null, 'warn');
     }
 
     /* --- Melodische Prüfungen der Gegenstimme --- */
@@ -432,32 +405,32 @@
       var dir = Math.sign(cur.p - prev.p);
 
       if (semi === 0) {
-        if (species === 1) push(cur.i, 'repeat', 'Tonwiederholung ist in der ersten Gattung nicht erlaubt.', 'error');
-        else if (isMeasureStart(cur.i)) push(cur.i, 'repeat', 'Tonwiederholung auf der schweren Zählzeit.', 'warn');
+        if (species === 1) push(cur.i, 'repeat', 'rule.repeat1', null, 'error');
+        else if (isMeasureStart(cur.i)) push(cur.i, 'repeat', 'rule.repeatStrong', null, 'warn');
       }
 
       if (semi > 12) {
-        push(cur.i, 'leap-large', 'Sprung größer als eine Oktave.', 'error');
+        push(cur.i, 'leap-large', 'rule.leapLarge', null, 'error');
       } else if (iv.quality === 'A' || iv.quality === 'd') {
-        push(cur.i, 'tritone', 'Übermäßiger oder verminderter Sprung (' + iv.label + ') — im strengen Satz nicht erlaubt.', 'error');
+        push(cur.i, 'tritone', 'rule.tritone', { label: iv.label }, 'error');
       } else if (semi === 11) {
-        push(cur.i, 'seventh', 'Große Septime als Sprung — nicht stilgerecht.', 'error');
+        push(cur.i, 'seventh', 'rule.seventhMajor', null, 'error');
       } else if (semi === 10) {
-        push(cur.i, 'seventh', 'Kleine Septime als Sprung — nur im freien Satz üblich.', 'warn');
+        push(cur.i, 'seventh', 'rule.seventhMinor', null, 'warn');
       }
 
       if (semi >= 5) {
         var after = m + 1 < seq.length ? seq[m + 1] : null;
         if (after) {
           var dir2 = Math.sign(after.p - cur.p);
-          if (dir2 === dir) push(cur.i, 'leap-recover', 'Sprung wird nicht durch einen Schritt in Gegenrichtung ausgeglichen.', 'error');
-          else if (Math.abs(after.p - cur.p) > 2) push(cur.i, 'leap-recover', 'Nach einem Sprung sollte ein Schritt folgen (nicht wieder ein Sprung).', 'warn');
+          if (dir2 === dir) push(cur.i, 'leap-recover', 'rule.leapRecover', null, 'error');
+          else if (Math.abs(after.p - cur.p) > 2) push(cur.i, 'leap-recover', 'rule.leapRecoverWarn', null, 'warn');
         }
       }
 
       if (dir !== 0 && dir === prevDir && semi <= 2) {
         sameDirRun++;
-        if (sameDirRun >= 4) push(cur.i, 'direction', 'Zu viele Schritte in gleicher Richtung — die Melodie verliert ihr Gleichgewicht.', 'warn');
+        if (sameDirRun >= 4) push(cur.i, 'direction', 'rule.direction', null, 'warn');
       } else {
         sameDirRun = 0;
       }
@@ -476,16 +449,16 @@
       var minP = Math.min.apply(null, pitches);
       var maxIdx = inner.filter(function (o) { return o.p === maxP; });
       if (maxIdx.length > 1) {
-        push(maxIdx[1].i, 'climax', 'Der höchste Ton (' + nameOf(maxP) + ') wird mehrfach erreicht — der Höhepunkt muss einmalig sein.', 'error');
+        push(maxIdx[1].i, 'climax', 'rule.climax', { note: nameOf(maxP) }, 'error');
       }
-      if (Math.max.apply(null, pitches) - minP > 16) push(-1, 'ambitus', 'Ambitus größer als eine Dezime.', 'warn');
+      if (Math.max.apply(null, pitches) - minP > 16) push(-1, 'ambitus', 'rule.ambitus', null, 'warn');
     }
 
     /* --- Anfang und Schluss --- */
     if (line[0] != null) {
       var first = vert[0];
       if (first && !first.perfect) {
-        push(0, 'start', 'Der erste Ton muss eine perfekte Konsonanz bilden (Einklang, Quinte oder Oktave).', 'error');
+        push(0, 'start', 'rule.start', null, 'error');
       }
     }
     var lastIdx = total - 1;
@@ -494,19 +467,19 @@
       if (lastV) {
         var cls = lastV.pclass;
         if (cls !== 'oct' && !(lastV.semis === 12 || lastV.semis === 0)) {
-          push(lastIdx, 'end', 'Der Schluss muss Oktave oder Einklang mit dem Cantus firmus sein.', 'error');
+          push(lastIdx, 'end', 'rule.end', null, 'error');
         }
       }
       if (line[lastIdx - 1] != null) {
         var stepToEnd = Math.abs(line[lastIdx] - line[lastIdx - 1]);
-        if (stepToEnd > 2) push(lastIdx, 'end-step', 'Der Schluss wird nicht schrittweise erreicht.', 'warn');
+        if (stepToEnd > 2) push(lastIdx, 'end-step', 'rule.endStep', null, 'warn');
       }
     }
 
     /* --- Stimmumfang --- */
     seq.forEach(function (o) {
-      if (voice === 'upper' && (o.p < 55 || o.p > 81)) push(o.i, 'range', 'Note liegt außerhalb des üblichen Diskant-/Sopranumfangs (G3–A5).', 'warn');
-      if (voice === 'lower' && (o.p < 40 || o.p > 64)) push(o.i, 'range', 'Note liegt außerhalb des üblichen Alt-/Tenorumfangs (E2–E4).', 'warn');
+      if (voice === 'upper' && (o.p < 55 || o.p > 81)) push(o.i, 'range', 'rule.rangeHigh', null, 'warn');
+      if (voice === 'lower' && (o.p < 40 || o.p > 64)) push(o.i, 'range', 'rule.rangeLow', null, 'warn');
     });
 
     /* --- Sortierung / Zusammenfassung --- */

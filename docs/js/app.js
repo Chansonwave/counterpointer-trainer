@@ -7,9 +7,10 @@
 
   var store = {
     lines: {},       // "cfKey:species:voice" -> [pitch|null]
-    randoms: [],     // {id, mode, notes, seed, title}
+    randoms: [],     // {id, mode, notes, seed}
     stats: { solved: {}, attempts: {} },
-    prefs: { tempo: 80, metronome: false }
+    prefs: { tempo: 84, tempoMax: 150, metronome: false, lang: 'de' },
+    session: null    // {species, cfKey, mode, voice, selected}
   };
 
   var state = {
@@ -24,8 +25,10 @@
     result: null,
     revealed: false,
     playIndex: null,
+    playing: false,
     width: null,
-    tempo: 80,
+    tempo: 84,
+    tempoMax: 150,
     isSolution: false,
     undoStack: [],
     mobile: false
@@ -46,12 +49,12 @@
 
   function undo() {
     var prev = state.undoStack.pop();
-    if (!prev) { flash('Nichts rückgängig zu machen.'); return; }
+    if (!prev) { flash(t('toast.undoNothing')); return; }
     state.line = prev;
     state.isSolution = false;
     evaluate(true);
     renderScore(); renderStatus(); renderFeedback(); renderSpanInfo();
-    flash('Rückgängig.');
+    flash(t('toast.undo'));
   }
 
   /* ---------- Persistenz ---------- */
@@ -64,19 +67,30 @@
         store.lines = parsed.lines || {};
         store.randoms = parsed.randoms || [];
         store.stats = parsed.stats || { solved: {}, attempts: {} };
-        store.prefs = parsed.prefs || store.prefs;
+        store.prefs = Object.assign(store.prefs, parsed.prefs || {});
+        store.session = parsed.session || null;
       }
-    } catch (e) { console.warn('Speicher konnte nicht gelesen werden', e); }
+    } catch (e) { console.warn('storage read failed', e); }
   }
+
   var saveTimer = null;
   function save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try {
         store.prefs.tempo = state.tempo;
+        store.prefs.tempoMax = state.tempoMax;
+        store.prefs.metronome = $('metronome').checked;
+        store.session = {
+          species: state.species,
+          cfKey: state.cfKey,
+          mode: state.mode,
+          voice: state.voice,
+          selected: state.selected
+        };
         localStorage.setItem(STORE_KEY, JSON.stringify(store));
-      } catch (e) { console.warn('Speichern fehlgeschlagen', e); }
-    }, 220);
+      } catch (e) { console.warn('storage write failed', e); }
+    }, 200);
   }
 
   /* ---------- Element-Helfer ---------- */
@@ -89,18 +103,27 @@
     if (text != null) n.textContent = text;
     return n;
   }
+  /** Plural über die Sprachdatei: "3 Hinweise" / "3 hints" (Schlüssel mit Singular|Plural) */
+  function plural(n, key) {
+    return t(key, { n: n });
+  }
 
   /* ---------- Cantus firmus ---------- */
 
-  function cfKeyOf() { return state.cfKey; }
-  function lineKey() { return cfKeyOf() + ':' + state.species + ':' + state.voice; }
+  function cfTitle(entry) {
+    if (entry.titleKey) return t(entry.titleKey);
+    if (entry.mode && entry.seed != null) {
+      return t('cf.random.title', { mode: t('mode.' + entry.mode), seed: String(entry.seed).slice(-4) });
+    }
+    return entry.title || entry.id;
+  }
 
   function allCFs() {
     var list = T.LIBRARY.map(function (e) {
-      return { key: e.id, mode: e.mode, title: e.title, notes: e.notes.slice(), src: 'library' };
+      return { key: e.id, mode: e.mode, titleKey: e.titleKey, notes: e.notes.slice(), src: 'library' };
     });
     store.randoms.forEach(function (r) {
-      list.push({ key: r.id, mode: r.mode, title: r.title, notes: r.notes.slice(), src: 'random' });
+      list.push({ key: r.id, mode: r.mode, seed: r.seed, notes: r.notes.slice(), src: 'random' });
     });
     return list;
   }
@@ -112,20 +135,16 @@
   }
 
   function makeRandomCF(modeKey) {
-    var mode = T.MODES[modeKey] || T.MODES.dorian;
     var seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
     var notes = T.generateCF(modeKey, 11 + Math.floor(Math.random() * 4), seed);
     if (!notes) return null;
     var id = 'rnd-' + seed;
-    var entry = {
-      id: id, mode: modeKey, seed: seed,
-      title: mode.name + ' · Zufall #' + String(seed).slice(-4),
-      notes: notes.slice()
-    };
-    store.randoms.unshift(entry);
+    store.randoms.unshift({ id: id, mode: modeKey, seed: seed, notes: notes.slice() });
     if (store.randoms.length > 24) store.randoms.pop();
-    return { key: id, mode: modeKey, title: entry.title, notes: notes.slice(), src: 'random' };
+    return { key: id, mode: modeKey, seed: seed, notes: notes.slice(), src: 'random' };
   }
+
+  function lineKey() { return state.cfKey + ':' + state.species + ':' + state.voice; }
 
   function loadExercise(opts) {
     opts = opts || {};
@@ -136,16 +155,16 @@
     }
     state.cf = cf.notes;
     state.mode = cf.mode;
-    var key = lineKey();
-    var stored = store.lines[key];
+    var stored = store.lines[lineKey()];
     var need = T.totalSlots(state.cf.length, state.species);
     if (stored && stored.length === need) {
       state.line = stored.slice();
     } else {
       state.line = T.emptyLine(state.cf.length, state.species);
     }
-    state.selected = opts.keepSelection ? Math.min(state.selected == null ? 0 : state.selected, need - 1) : 0;
-    state.revealed = false;
+    var wantSelected = opts.keepSelection ? state.selected : (store.session && opts.restoreSelection ? store.session.selected : 0);
+    state.selected = Math.max(0, Math.min(need - 1, wantSelected == null ? 0 : wantSelected));
+    state.revealed = !!(opts.keepRevealed && state.revealed);
     state.isSolution = false;
     state.undoStack = [];
     evaluate(true);
@@ -193,6 +212,13 @@
       mobile: state.mobile
     });
     renderEmptyHint();
+    // vertikal zentrieren, solange das Notenbild in das Blatt passt
+    if (!state.mobile) {
+      var svgH = svg.getAttribute('height') | 0;
+      panel.style.alignItems = svgH + 20 < panel.clientHeight ? 'center' : 'flex-start';
+    } else {
+      panel.style.alignItems = 'flex-start';
+    }
     if (state.mobile) scrollToSlot(state.playIndex != null ? state.playIndex : state.selected);
   }
 
@@ -213,12 +239,11 @@
 
   function renderEmptyHint() {
     var hint = $('emptyHint');
+    if (!hint) return;
     var filled = state.line.filter(function (p) { return p != null; }).length;
     if (filled === 0) {
       hint.classList.remove('hidden');
-      hint.textContent = state.voice === 'upper'
-        ? 'Klicke in das obere System, um deine erste Note über dem Cantus firmus zu setzen.'
-        : 'Klicke in das untere System, um deine erste Note unter dem Cantus firmus zu setzen.';
+      hint.textContent = t(state.voice === 'upper' ? 'hint.emptyUpper' : 'hint.emptyLower');
     } else {
       hint.classList.add('hidden');
     }
@@ -236,7 +261,8 @@
     if (state.isSolution && res && res.errorCount === 0 && !res.missing) {
       errBox.textContent = '0';
       errBox.className = 'big good';
-      verdict.textContent = 'Musterlösung · regelkonform' + (res.warnCount ? ' · ' + plural(res.warnCount, 'Hinweis', 'Hinweise') : '');
+      verdict.textContent = t('status.solution') +
+        (res.warnCount ? ' · ' + plural(res.warnCount, 'status.hints') : '');
       verdict.className = 'verdict good';
       bar.style.width = '100%';
       bar.className = 'bar-fill good';
@@ -245,7 +271,7 @@
     }
     if (!state.revealed) {
       errBox.textContent = '—';
-      verdict.textContent = 'Noch nicht geprüft';
+      verdict.textContent = t('status.notChecked');
       verdict.className = 'verdict';
       bar.style.width = '0%';
       widget('pruefen');
@@ -254,16 +280,16 @@
     errBox.textContent = String(res.errorCount);
     errBox.className = 'big ' + (res.errorCount ? 'bad' : 'good');
     if (res.missing) {
-      verdict.textContent = 'Es fehlen noch ' + res.missing + ' Noten.';
+      verdict.textContent = t('status.missing', { n: res.missing });
       verdict.className = 'verdict warn';
     } else if (res.errorCount === 0) {
       verdict.textContent = res.warnCount
-        ? 'Regelkonform — ' + plural(res.warnCount, 'stilistischer Hinweis', 'stilistische Hinweise') + '.'
-        : 'Regelkonform. Sauber geschrieben!';
+        ? t('status.cleanWithHints', { hints: plural(res.warnCount, 'status.styleHints') })
+        : t('status.clean');
       verdict.className = 'verdict good';
     } else {
-      verdict.textContent = plural(res.errorCount, 'Regelverstoß', 'Regelverstöße') +
-        (res.warnCount ? ' · ' + plural(res.warnCount, 'Hinweis', 'Hinweise') : '');
+      verdict.textContent = plural(res.errorCount, 'status.violations') +
+        (res.warnCount ? ' · ' + plural(res.warnCount, 'status.hints') : '');
       verdict.className = 'verdict bad';
     }
     var pct = total ? Math.round(((total - res.missing) / total) * 100) : 0;
@@ -272,29 +298,25 @@
     widget(res.errorCount ? 'fehler' : 'sauber');
   }
 
-  /** Plural-Helfer für saubere deutsche Texte */
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-
   function widget(kind) {
     var box = $('widgetBox');
     box.className = 'widget ' + kind;
     var map = {
-      pruefen: { t: 'Bereit?', s: 'Setze Noten und drücke „Prüfen".' },
-      fehler: { t: 'Weiter feilen', s: 'Klicke einen Hinweis unten an — der Ton wird markiert.' },
-      sauber: { t: 'Sauber!', s: 'Nächster Schritt: Tempo hören, dann neue Gattung oder neuer CF.' },
-      muster: { t: 'Musterlösung', s: 'Höre sie an, dann leere sie und schreibe es selbst — ⌘Z holt deinen Stand zurück.' }
+      pruefen: ['status.widgetReadyT', 'status.widgetReadyS'],
+      fehler: ['status.widgetFixT', 'status.widgetFixS'],
+      sauber: ['status.widgetCleanT', 'status.widgetCleanS'],
+      muster: ['status.widgetSolutionT', 'status.widgetSolutionS']
     };
     var m = map[kind] || map.pruefen;
-    $('widgetTitle').textContent = m.t;
-    $('widgetSub').textContent = m.s;
+    $('widgetTitle').textContent = t(m[0]);
+    $('widgetSub').textContent = t(m[1]);
   }
 
   function renderFeedback() {
     var list = $('fbList');
     list.innerHTML = '';
     if (!state.revealed) {
-      var empty = el('div', 'fb-empty', 'Prüfe deine Arbeit, um Rückmeldungen zu sehen.');
-      list.appendChild(empty);
+      list.appendChild(el('div', 'fb-empty', t('fb.empty')));
       return;
     }
     var errs = (state.errors || []).slice().sort(function (a, b) {
@@ -304,15 +326,13 @@
       return (a.index - b.index) || (sev[a.severity] - sev[b.severity]);
     });
     if (!errs.length) {
-      list.appendChild(el('div', 'fb-empty good', 'Keine Beanstandungen — alle Regeln der Gattung sind erfüllt.'));
+      list.appendChild(el('div', 'fb-empty good', t('fb.clean')));
       return;
     }
     errs.forEach(function (e) {
       var row = el('button', 'fb-row ' + e.severity);
-      var idx = el('span', 'fb-idx', e.index >= 0 ? String(e.index + 1) : '!');
-      var txt = el('span', 'fb-text', e.message);
-      row.appendChild(idx);
-      row.appendChild(txt);
+      row.appendChild(el('span', 'fb-idx', e.index >= 0 ? String(e.index + 1) : '!'));
+      row.appendChild(el('span', 'fb-text', I18n.ruleText(e)));
       if (e.index >= 0) {
         row.addEventListener('click', function () {
           state.selected = e.index;
@@ -329,7 +349,7 @@
     box.innerHTML = '';
     var i = state.selected;
     if (i == null || state.line[i] == null) {
-      box.appendChild(el('div', 'muted', 'Wähle eine Note, um das Intervall zum Cantus firmus zu sehen.'));
+      box.appendChild(el('div', 'muted', t('span.select')));
       return;
     }
     var slots = T.SLOTS[state.species];
@@ -339,38 +359,97 @@
     var info = T.intervalInfo(Math.min(p, cfPitch), Math.max(p, cfPitch));
     var cons = T.isConsonance(info);
     var row = el('div', 'span-row');
-    row.appendChild(el('span', 'span-note', T.nameOf(p) + ' über ' + T.nameOf(cfPitch)));
-    row.appendChild(el('span', 'span-iv ' + (cons ? 'good' : 'bad'), info.label + ' · ' + (cons ? 'Konsonanz' : 'Dissonanz')));
+    row.appendChild(el('span', 'span-note', t('span.over', { note: T.nameOf(p), cf: T.nameOf(cfPitch) })));
+    row.appendChild(el('span', 'span-iv ' + (cons ? 'good' : 'bad'),
+      info.label + ' · ' + t(cons ? 'span.consonant' : 'span.dissonant')));
     box.appendChild(row);
-    var q = el('div', 'muted small');
     var beat = i === state.line.length - 1 ? 1 : T.posOfIndex(i, state.species) * (4 / slots) + 1;
-    q.textContent = 'Takt ' + (measureIdx + 1) + ', Zählzeit ' + beat + ' · ' + info.german;
-    box.appendChild(q);
+    box.appendChild(el('div', 'muted small', t('span.pos', {
+      bar: measureIdx + 1,
+      beat: beat,
+      interval: t('interval.' + info.label) !== 'interval.' + info.label
+        ? t('interval.' + info.label)
+        : info.german
+    })));
+  }
+
+  /* ---------- Fortschritt ---------- */
+
+  /** Gesamtzahl der Übungen: Bibliotheks-CF × Gattung × Stimmlage */
+  function progressModel() {
+    var cfs = T.LIBRARY.map(function (e) { return e.id; });
+    var perSpecies = {};
+    var done = 0, total = 0;
+    [1, 2, 3, 4, 5].forEach(function (sp) {
+      var d = 0, tt = 0;
+      cfs.forEach(function (id) {
+        ['upper', 'lower'].forEach(function (voice) {
+          tt++;
+          if (store.stats.solved[id + ':' + sp + ':' + voice]) d++;
+        });
+      });
+      perSpecies[sp] = { done: d, total: tt };
+      done += d; total += tt;
+    });
+    return { done: done, total: total, perSpecies: perSpecies };
+  }
+
+  function renderProgress() {
+    var m = progressModel();
+    var pct = m.total ? Math.round((m.done / m.total) * 100) : 0;
+    setText('pgPercent', t('progress.percent', { p: pct }));
+    setText('pgCount', t('progress.of', { done: m.done, total: m.total }));
+    var bar = $('pgBar');
+    if (bar) bar.style.width = pct + '%';
+
+    var list = $('pgList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!m.done) {
+      list.appendChild(el('div', 'prog-empty muted small', t('progress.none')));
+    }
+    [1, 2, 3, 4, 5].forEach(function (sp) {
+      var d = m.perSpecies[sp];
+      var row = el('div', 'prog-row');
+      row.appendChild(el('span', 'prog-name', t(T.SPECIES[sp].shortKey)));
+      var track = el('div', 'prog-track');
+      var fill = el('div', 'prog-fill');
+      fill.style.width = (d.total ? Math.round((d.done / d.total) * 100) : 0) + '%';
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el('span', 'prog-num', d.done + '/' + d.total));
+      list.appendChild(row);
+    });
   }
 
   function renderHeader() {
     var sp = T.SPECIES[state.species];
-    setText('exSpecies', sp.name);
-    setText('exSub', sp.sub);
     var mode = T.MODES[state.mode];
-    setText('exMeta', state.cf.length + ' Töne · ' + mode.name + ' · ' + (state.voice === 'upper' ? 'Gegenstimme oben' : 'Gegenstimme unten'));
+    setText('exSpecies', t(sp.nameKey));
+    setText('exSub', t(sp.subKey));
+    setText('exMeta', t('ex.meta', {
+      notes: state.cf.length,
+      mode: t(mode.nameKey) + ' ' + t('mode.on') + ' ' + mode.tonicName,
+      voice: t(state.voice === 'upper' ? 'ex.voiceUpper' : 'ex.voiceLower')
+    }));
     document.querySelectorAll('#speciesTabs button').forEach(function (b) {
       b.classList.toggle('active', parseInt(b.dataset.species, 10) === state.species);
     });
     document.querySelectorAll('#voiceSeg button').forEach(function (b) {
       b.classList.toggle('active', b.dataset.voice === state.voice);
     });
-    var solvedCount = Object.keys(store.stats.solved).length;
-    setText('stSolved', String(solvedCount));
-    setText('speciesSummary', sp.summary);
-    setText('paperFoot', 'Counterpointer · ' + sp.name + ' · ' + mode.name + ' auf ' + mode.tonicName + ' · ' + state.cf.length + ' Takte');
+    setText('stSolved', String(progressModel().done));
+    setText('speciesSummary', t(sp.summaryKey));
+    setText('paperFoot', 'Counterpointer · ' + t(sp.nameKey) + ' · ' + t(mode.nameKey) +
+      ' ' + t('mode.on') + ' ' + mode.tonicName + ' · ' + t('ex.measures', { n: state.cf.length }));
     var legend = $('staffLegend');
     if (legend) {
-      legend.innerHTML = '';
-      var top = state.voice === 'upper' ? 'Gegenstimme' : 'Cantus firmus';
-      var bottom = state.voice === 'upper' ? 'Cantus firmus' : 'Gegenstimme';
-      legend.innerHTML = 'oben: <b>' + top + '</b><span class="sep">·</span>unten: <b>' + bottom + '</b>';
+      var top = t(state.voice === 'upper' ? 'ex.voiceUpper' : 'ex.cf');
+      var bottom = t(state.voice === 'upper' ? 'ex.cf' : 'ex.voiceLower');
+      legend.innerHTML = t('hint.legendTop') + ': <b>' + top + '</b><span class="sep">·</span>' +
+        t('hint.legendBottom') + ': <b>' + bottom + '</b>';
     }
+    updatePlayButton();
   }
 
   function renderAll() {
@@ -379,6 +458,7 @@
     renderStatus();
     renderFeedback();
     renderSpanInfo();
+    renderProgress();
     syncSelects();
   }
 
@@ -392,7 +472,7 @@
     list.forEach(function (c) {
       var o = document.createElement('option');
       o.value = c.key;
-      o.textContent = c.title + (c.src === 'random' ? ' (generiert)' : '');
+      o.textContent = cfTitle(c) + (c.src === 'random' ? ' · ' + t('mode.generated') : '');
       if (c.key === state.cfKey) o.selected = true;
       cfSel.appendChild(o);
     });
@@ -408,9 +488,8 @@
     if (index == null || index < 0 || index >= state.line.length) return;
     pushUndo();
     state.isSolution = false;
-    var target = pitch;
     var part = state.voice === 'upper' ? { min: 55, max: 84 } : { min: 36, max: 64 };
-    target = Math.max(part.min, Math.min(part.max, target));
+    var target = Math.max(part.min, Math.min(part.max, pitch));
     state.line[index] = target;
     state.selected = index;
     Sound.preview(target, 'cp');
@@ -448,12 +527,10 @@
   /* ---------- Musterlösung ---------- */
 
   function showSolution() {
-    if (typeof Solution === 'undefined') { flash('Musterlösungs-Modul nicht geladen.'); return; }
+    if (typeof Solution === 'undefined') { flash(t('toast.solutionModule')); return; }
     var btn = $('btnSolution');
     btn.disabled = true;
-    var old = btn.textContent;
-    btn.textContent = '💡 rechne …';
-    // kurz warten, damit der Button-Zustand sichtbar wird, dann synchron rechnen
+    btn.textContent = t('transport.solutionBusy');
     setTimeout(function () {
       var t0 = Date.now();
       var sol = null;
@@ -465,9 +542,9 @@
         console.error(err);
       }
       btn.disabled = false;
-      btn.textContent = old;
+      btn.textContent = t('transport.solution');
       if (!sol) {
-        flash('Für diesen Cantus firmus wurde keine Lösung gefunden — bitte Zufalls-CF probieren.');
+        flash(t('toast.noSolution'));
         return;
       }
       pushUndo();
@@ -478,8 +555,10 @@
       evaluate();
       renderAll();
       var res = state.result;
-      flash('Musterlösung eingetragen (' + plural(res.warnCount, 'Hinweis', 'Hinweise') +
-        ', ' + (Date.now() - t0) + ' ms). ⌘Z macht es rückgängig.');
+      flash(t('toast.solution', {
+        hints: plural(res.warnCount, 'status.hints'),
+        ms: Date.now() - t0
+      }));
     }, 30);
   }
 
@@ -503,17 +582,28 @@
     }
     state.line.forEach(function (p, i) {
       if (p == null) return;
-      var t = slotTiming(i, state.line.length);
-      events.push({ pitch: p, start: t.start, dur: t.dur, voice: 'cp' });
-      ticks.push({ index: i, beat: t.start });
+      var tm = slotTiming(i, state.line.length);
+      events.push({ pitch: p, start: tm.start, dur: tm.dur, voice: 'cp' });
+      ticks.push({ index: i, beat: tm.start });
     });
     return { events: events, ticks: ticks };
   }
 
+  function updatePlayButton() {
+    var btn = $('btnPlay');
+    if (!btn) return;
+    btn.textContent = state.playing ? t('transport.pause') : t('transport.play');
+    btn.classList.toggle('playing', state.playing);
+    var m = $('btnPlayM');
+    if (m) m.textContent = state.playing ? '⏸' : t('touch.play');
+  }
+
+  /** Startet die Wiedergabe immer vom Anfang der Sequenz */
   function playScore() {
-    var onlyCp = $('onlyCp').checked;
-    var built = buildEvents(onlyCp);
+    var built = buildEvents($('onlyCp').checked);
     if (!built.events.length) return;
+    state.playing = true;
+    updatePlayButton();
     Sound.play(built.events, state.tempo, {
       metronome: $('metronome').checked,
       ticks: built.ticks,
@@ -522,18 +612,27 @@
         renderScore();
       },
       onEnd: function () {
+        state.playing = false;
         state.playIndex = null;
+        updatePlayButton();
         renderScore();
       }
     });
-    $('btnPlay').classList.add('playing');
-    setTimeout(function () { $('btnPlay').classList.remove('playing'); }, 300);
   }
 
-  function stopPlay() {
+  /** Echte Pause: sofortiger Stopp von Tönen und Metronom, danach Start von vorne */
+  function pausePlay(silent) {
     Sound.stop();
+    state.playing = false;
     state.playIndex = null;
+    updatePlayButton();
     renderScore();
+    if (!silent) flash(t('toast.paused'));
+  }
+
+  function togglePlay() {
+    if (state.playing) pausePlay(false);
+    else playScore();
   }
 
   /* ---------- MIDI-Export ---------- */
@@ -543,29 +642,29 @@
     var cpNotes = [];
     state.line.forEach(function (p, i) {
       if (p == null) return;
-      var t = slotTiming(i, state.line.length);
-      cpNotes.push({ pitch: p, start: t.start, dur: t.dur });
+      var tm = slotTiming(i, state.line.length);
+      cpNotes.push({ pitch: p, start: tm.start, dur: tm.dur });
     });
     if (!cpNotes.length) {
-      flash('Noch keine Gegenstimme — nichts zu exportieren.');
+      flash(t('toast.noNotes'));
       return;
     }
     var bytes = MidiFile.build([
       { name: 'Cantus firmus', channel: 0, program: 52, notes: cfNotes },
-      { name: 'Gegenstimme', channel: 1, program: 19, notes: cpNotes }
+      { name: 'Counterpoint', channel: 1, program: 19, notes: cpNotes }
     ], state.tempo);
-    var name = 'kontrapunkt-' + state.species + '-gattung-' + state.mode + '.mid';
+    var name = 'counterpoint-species-' + state.species + '-' + state.mode + '.mid';
     MidiFile.download(name, bytes);
-    flash('MIDI-Datei erzeugt: ' + name);
+    flash(t('toast.midi', { name: name }));
   }
 
   var flashTimer = null;
   function flash(msg) {
-    var t = $('toast');
-    t.textContent = msg;
-    t.classList.add('show');
+    var node = $('toast');
+    node.textContent = msg;
+    node.classList.add('show');
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+    flashTimer = setTimeout(function () { node.classList.remove('show'); }, 2800);
   }
 
   /* ---------- Leitfaden ---------- */
@@ -573,18 +672,19 @@
   function openGuide(tab) {
     var modal = $('guideModal');
     modal.classList.remove('hidden');
+    var g = GUIDE.current(I18n.getLang());
+    var sp = g.species[state.species];
     var body = $('guideBody');
     body.innerHTML = '';
-    var sp = GUIDE.species[state.species];
     var tabs = $('guideTabs');
     tabs.innerHTML = '';
-    ['Allgemein', 'Gattung', 'Glossar'].forEach(function (label, idx) {
+    [t('guide.tabsGeneral'), t('guide.tabsSpecies'), t('guide.tabsGlossary')].forEach(function (label, idx) {
       var b = el('button', 'guide-tab' + (idx === tab ? ' active' : ''), label);
       b.addEventListener('click', function () { openGuide(idx); });
       tabs.appendChild(b);
     });
     if (tab === 0) {
-      GUIDE.general.forEach(function (sec) {
+      g.general.forEach(function (sec) {
         body.appendChild(el('h3', null, sec.title));
         body.appendChild(el('p', null, sec.text));
       });
@@ -594,16 +694,62 @@
       var ul = el('ul', 'rule-list');
       sp.rules.forEach(function (r) { ul.appendChild(el('li', null, r)); });
       body.appendChild(ul);
-      body.appendChild(el('p', 'muted small', 'Tipp: Der Leitfaden beschreibt den strengen Satz nach Fux. In der fünften Gattung prüft die App bewusst milder.'));
+      body.appendChild(el('p', 'muted small', t('guide.tip')));
     } else {
       var dl = el('dl', 'glossary');
-      GUIDE.glossary.forEach(function (g) {
-        dl.appendChild(el('dt', null, g[0]));
-        dl.appendChild(el('dd', null, g[1]));
+      g.glossary.forEach(function (entry) {
+        dl.appendChild(el('dt', null, entry[0]));
+        dl.appendChild(el('dd', null, entry[1]));
       });
       body.appendChild(dl);
     }
     body.scrollTop = 0;
+  }
+
+  /* ---------- Einstellungen ---------- */
+
+  function openSettings() {
+    $('settingsModal').classList.remove('hidden');
+    syncSettings();
+  }
+
+  function syncSettings() {
+    document.querySelectorAll('#langSeg button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.lang === I18n.getLang());
+    });
+    var slider = $('tempoMax');
+    slider.value = String(state.tempoMax);
+    setText('tempoMaxVal', String(state.tempoMax));
+    var bytes = 0;
+    try { bytes = (localStorage.getItem(STORE_KEY) || '').length; } catch (e) { }
+    setText('storageInfo', t('settings.storageInfo', {
+      kb: (bytes / 1024).toFixed(1),
+      done: progressModel().done,
+      total: progressModel().total
+    }));
+  }
+
+  function setLanguage(lang) {
+    I18n.setLang(lang);
+    store.prefs.lang = lang;
+    I18n.apply();
+    buildSpeciesTabs();
+    buildModeOptions();
+    syncSettings();
+    renderAll();
+    if (!$('guideModal').classList.contains('hidden')) openGuide(1);
+    save();
+  }
+
+  function resetProgress() {
+    if (!confirm(t('progress.resetConfirm'))) return;
+    store.stats.solved = {};
+    store.lines = {};
+    store.session = null;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { }
+    loadExercise();
+    syncSettings();
+    flash(t('progress.resetDone'));
   }
 
   /* ---------- Verdrahtung ---------- */
@@ -614,29 +760,39 @@
     [1, 2, 3, 4, 5].forEach(function (n) {
       var b = el('button', null);
       b.dataset.species = String(n);
-      b.innerHTML = '<span class="num">' + n + '</span><span class="lbl">' + T.SPECIES[n].name.replace(' Gattung', '') + '</span>';
+      b.innerHTML = '<span class="num">' + n + '</span><span class="lbl">' +
+        t(T.SPECIES[n].shortKey) + '</span>';
       b.addEventListener('click', function () {
         if (state.species === n) return;
+        pausePlay(true);
         state.species = n;
+        state.revealed = false;
         loadExercise();
       });
       wrap.appendChild(b);
     });
   }
 
-  function wire() {
-    buildSpeciesTabs();
-
+  function buildModeOptions() {
     var modeSel = $('modeSel');
+    var current = modeSel.value || state.mode;
+    modeSel.innerHTML = '';
     Object.keys(T.MODES).forEach(function (k) {
       var o = document.createElement('option');
       o.value = k;
-      o.textContent = T.MODES[k].name + ' auf ' + T.MODES[k].tonicName;
+      o.textContent = t('mode.' + k) + ' ' + t('mode.on') + ' ' + T.MODES[k].tonicName;
       modeSel.appendChild(o);
     });
-    modeSel.value = state.mode;
-    modeSel.addEventListener('change', function () {
-      state.mode = modeSel.value;
+    modeSel.value = current;
+  }
+
+  function wire() {
+    buildSpeciesTabs();
+    buildModeOptions();
+
+    $('modeSel').addEventListener('change', function () {
+      pausePlay(true);
+      state.mode = $('modeSel').value;
       var list = allCFs().filter(function (c) { return c.mode === state.mode; });
       if (!list.length) list = allCFs();
       state.cfKey = list[0].key;
@@ -644,35 +800,38 @@
     });
 
     $('cfSel').addEventListener('change', function () {
+      pausePlay(true);
       state.cfKey = $('cfSel').value;
       loadExercise();
     });
 
     $('btnRandom').addEventListener('click', function () {
+      pausePlay(true);
       var made = makeRandomCF(state.mode);
-      if (!made) { flash('Konnte keinen gültigen Cantus firmus erzeugen.'); return; }
+      if (!made) { flash(t('toast.noSolution')); return; }
       state.cfKey = made.key;
       loadExercise();
-      flash('Neuer Cantus firmus: ' + made.title);
     });
 
     document.querySelectorAll('#voiceSeg button').forEach(function (b) {
       b.addEventListener('click', function () {
         if (state.voice === b.dataset.voice) return;
+        pausePlay(true);
         state.voice = b.dataset.voice;
         loadExercise();
       });
     });
 
-    $('btnPlay').addEventListener('click', playScore);
-    $('btnStop').addEventListener('click', stopPlay);
+    $('btnPlay').addEventListener('click', togglePlay);
+    $('btnStop').addEventListener('click', function () { pausePlay(true); });
 
     var tempo = $('tempo');
+    tempo.max = String(state.tempoMax);
     tempo.value = String(state.tempo);
-    $('tempoVal').textContent = String(state.tempo);
+    setText('tempoVal', String(state.tempo));
     tempo.addEventListener('input', function () {
       state.tempo = parseInt(tempo.value, 10);
-      $('tempoVal').textContent = tempo.value;
+      setText('tempoVal', tempo.value);
       save();
     });
 
@@ -684,15 +843,17 @@
       evaluate();
       renderAll();
       var r = state.result;
-      if (r.perfect) flash('Regelkonform — gut gemacht!');
-      else flash(r.missing ? plural(r.missing, 'Note fehlt', 'Noten fehlen') + ' noch.'
-        : plural(r.errorCount, 'Regelverstoß', 'Regelverstöße') + ' gefunden.');
+      if (r.perfect) flash(t('toast.evalClean'));
+      else flash(r.missing
+        ? t('toast.evalMissing', { n: r.missing })
+        : plural(r.errorCount, 'toast.evalErrors'));
     });
 
     $('btnSolution').addEventListener('click', showSolution);
 
     $('btnClear').addEventListener('click', function () {
-      if (!confirm('Gegenstimme vollständig leeren?')) return;
+      if (!confirm(t('toast.clearConfirm'))) return;
+      pausePlay(true);
       pushUndo();
       state.line = T.emptyLine(state.cf.length, state.species);
       state.revealed = false;
@@ -700,14 +861,13 @@
       state.selected = 0;
       evaluate(true);
       renderAll();
+      flash(t('toast.cleared'));
     });
 
     $('btnMidi').addEventListener('click', exportMidi);
-    $('btnDel').addEventListener('click', function () { clearSelected(); });
-    $('btnUndo').addEventListener('click', function () { undo(); });
-    $('btnPlayM').addEventListener('click', function () {
-      if (Sound.isPlaying()) stopPlay(); else playScore();
-    });
+    $('btnDel').addEventListener('click', clearSelected);
+    $('btnUndo').addEventListener('click', undo);
+    $('btnPlayM').addEventListener('click', togglePlay);
 
     $('btnGuide').addEventListener('click', function () { openGuide(1); });
     $('guideClose').addEventListener('click', function () {
@@ -716,6 +876,30 @@
     $('guideModal').addEventListener('click', function (ev) {
       if (ev.target === $('guideModal')) $('guideModal').classList.add('hidden');
     });
+
+    $('btnSettings').addEventListener('click', openSettings);
+    $('settingsClose').addEventListener('click', function () {
+      $('settingsModal').classList.add('hidden');
+    });
+    $('settingsModal').addEventListener('click', function (ev) {
+      if (ev.target === $('settingsModal')) $('settingsModal').classList.add('hidden');
+    });
+    document.querySelectorAll('#langSeg button').forEach(function (b) {
+      b.addEventListener('click', function () { setLanguage(b.dataset.lang); });
+    });
+    $('tempoMax').addEventListener('input', function () {
+      state.tempoMax = parseInt($('tempoMax').value, 10);
+      setText('tempoMaxVal', String(state.tempoMax));
+      var tempo = $('tempo');
+      tempo.max = String(state.tempoMax);
+      if (state.tempo > state.tempoMax) {
+        state.tempo = state.tempoMax;
+        tempo.value = String(state.tempo);
+        setText('tempoVal', String(state.tempo));
+      }
+      save();
+    });
+    $('btnResetProgress').addEventListener('click', resetProgress);
 
     var svg = $('score');
     // pointerdown deckt Maus, Stift und Finger ab (iOS tippt damit ohne 300-ms-Verzögerung)
@@ -740,7 +924,6 @@
         return;
       }
       setNote(hit.index, hit.pitch);
-      // Auf Touch nach dem Setzen zur nächsten Position weiterrücken (zügige Eingabe)
       if (ev.pointerType !== 'mouse' && hit.index < state.line.length - 1) {
         state.selected = hit.index + 1;
         renderScore();
@@ -753,6 +936,7 @@
       var hit = svg._cp.pitchAt(ev.clientX, ev.clientY);
       if (hit && hit.part === 'cp') {
         ev.preventDefault();
+        pushUndo();
         state.line[hit.index] = null;
         state.selected = hit.index;
         afterEdit();
@@ -760,6 +944,10 @@
     });
 
     document.addEventListener('keydown', function (ev) {
+      if (!$('settingsModal').classList.contains('hidden')) {
+        if (ev.key === 'Escape') $('settingsModal').classList.add('hidden');
+        return;
+      }
       if (!$('guideModal').classList.contains('hidden')) {
         if (ev.key === 'Escape') $('guideModal').classList.add('hidden');
         return;
@@ -778,18 +966,15 @@
       }
       if (ev.key === 'Backspace' || ev.key === 'Delete') { ev.preventDefault(); clearSelected(); return; }
       if (ev.key.toLowerCase() === 'z' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); undo(); return; }
-      if (ev.key === ' ') { ev.preventDefault(); if (Sound.isPlaying()) stopPlay(); else playScore(); return; }
+      if (ev.key === ' ') { ev.preventDefault(); togglePlay(); return; }
       if (ev.key === 'Enter') { ev.preventDefault(); $('btnEval').click(); return; }
       if (/^[a-gA-G]$/.test(ev.key) && ev.metaKey === false && ev.ctrlKey === false) {
         var i = state.selected;
         if (i == null) return;
         var cur = state.line[i];
-        var octBase = cur == null
-          ? (state.voice === 'upper' ? 5 : 3)
-          : T.octaveOf(cur);
-        var letter = ev.key.toUpperCase();
+        var octBase = cur == null ? (state.voice === 'upper' ? 5 : 3) : T.octaveOf(cur);
         var pcs = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-        var cand = (octBase + 1) * 12 + pcs[letter];
+        var cand = (octBase + 1) * 12 + pcs[ev.key.toUpperCase()];
         if (cur != null && Math.abs(cand - cur) > 6) cand += (cand < cur ? 12 : -12);
         setNote(i, cand);
       }
@@ -806,7 +991,7 @@
     // PWA: Service Worker nur über http(s) — unter file:// nicht erlaubt
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('sw.js').catch(function (e) {
-        console.warn('Service Worker nicht registriert', e);
+        console.warn('service worker not registered', e);
       });
     }
   }
@@ -815,14 +1000,34 @@
 
   function init() {
     load();
-    state.tempo = store.prefs.tempo || 80;
-    state.mode = 'ionian';
-    state.cfKey = T.LIBRARY[0].id;
+
+    // Sprache und Einstellungen zuerst — alle Texte hängen daran
+    I18n.setLang(store.prefs.lang || 'de');
+    state.tempoMax = store.prefs.tempoMax || 150;
+    state.tempo = Math.min(state.tempoMax, store.prefs.tempo || 84);
+
+    // letzte Sitzung wiederherstellen
+    var sess = store.session || {};
+    state.species = sess.species >= 1 && sess.species <= 5 ? sess.species : 1;
+    state.voice = sess.voice === 'lower' ? 'lower' : 'upper';
+    state.mode = sess.mode && T.MODES[sess.mode] ? sess.mode : 'ionian';
+    state.cfKey = sess.cfKey || T.LIBRARY[0].id;
+    state.selected = typeof sess.selected === 'number' ? sess.selected : 0;
+
+    I18n.apply();
+    document.title = t('app.title') + ' · ' + t('app.subtitle').split('·')[0].trim();
     wire();
     $('metronome').checked = !!store.prefs.metronome;
-    loadExercise();
-    var filled = Object.keys(store.lines).length;
-    if (filled) flash('Gespeicherte Arbeit geladen (' + filled + ' Übungen).');
+    syncSettings();
+    loadExercise({ restoreSelection: true });
+
+    var filled = Object.keys(store.lines).filter(function (k) {
+      var line = store.lines[k];
+      return line && line.some(function (p) { return p != null; });
+    }).length;
+    if (filled) {
+      flash(t('toast.loaded', { n: filled, species: t(T.SPECIES[state.species].nameKey) }));
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);
