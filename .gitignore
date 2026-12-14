@@ -1,0 +1,5 @@
+build/
+dist-web/
+.DS_Store
+node_modules/
+*.log

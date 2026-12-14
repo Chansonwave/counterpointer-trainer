@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Counterpointer · Kontrapunkt-Trainer</title>
+<meta name="description" content="Kontrapunkt-Training nach Fux: fünf Gattungen, Cantus firmus, Regelprüfung, Musterlösungen und MIDI-Export.">
+<meta name="theme-color" content="#12141b">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Counterpointer">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">𝄞</div>
+      <div class="brand-text">
+        <div class="brand-title">Counterpointer</div>
+        <div class="brand-sub">Kontrapunkt-Trainer · Species nach Fux</div>
+      </div>
+    </div>
+    <nav class="species-tabs" id="speciesTabs"></nav>
+    <div class="top-actions">
+      <button id="btnSolution" class="ghost small" title="Eine regelkonforme Beispiel-Gegenstimme eintragen">💡 Musterlösung</button>
+      <button id="btnMidi" class="ghost small">MIDI…</button>
+      <button id="btnClear" class="ghost small">Leeren</button>
+      <button id="btnGuide" class="ghost">Leitfaden</button>
+      <div class="solved-chip" title="Übungen ohne Fehler abgeschlossen">✓ <span id="stSolved">0</span></div>
+    </div>
+  </header>
+
+  <div class="body">
+    <main class="stage">
+      <section class="exbar">
+        <div class="ex-title">
+          <span id="exSpecies">Erste Gattung</span>
+          <span id="exSub" class="muted">Note gegen Note</span>
+          <span id="exMeta" class="ex-meta"></span>
+        </div>
+        <div class="ex-controls">
+          <label class="field">Modus
+            <select id="modeSel"></select>
+          </label>
+          <label class="field">Cantus firmus
+            <select id="cfSel"></select>
+          </label>
+          <button id="btnRandom" class="ghost small">Zufalls-CF</button>
+          <div class="seg" id="voiceSeg">
+            <button data-voice="upper">Gegenstimme oben</button>
+            <button data-voice="lower">Gegenstimme unten</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paper" id="paper">
+        <svg id="score" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="empty-hint" id="emptyHint"></div>
+        <div class="paper-foot" id="paperFoot"></div>
+      </section>
+
+      <div class="touch-tools">
+        <button id="btnDel" class="ghost small">⌫ Note löschen</button>
+        <button id="btnUndo" class="ghost small">↶ Rückgängig</button>
+        <button id="btnPlayM" class="ghost small">▶ Hören</button>
+        <span class="touch-hint">Tippe ins System = Note setzen · nochmal auf denselben Ton = löschen</span>
+      </div>
+
+      <section class="transport">
+        <button id="btnPlay" class="primary">▶ Abspielen</button>
+        <button id="btnStop" class="ghost">■ Stopp</button>
+        <label class="field range">Tempo
+          <input type="range" id="tempo" min="48" max="132" step="2" value="80">
+          <span class="val" id="tempoVal">80</span>
+        </label>
+        <label class="chk"><input type="checkbox" id="onlyCp"> nur Gegenstimme</label>
+        <label class="chk"><input type="checkbox" id="metronome"> Metronom</label>
+        <div class="grow"></div>
+        <button id="btnEval" class="accent">✓ Prüfen <span class="kbd">Enter</span></button>
+      </section>
+    </main>
+
+    <aside class="side">
+      <section class="card status">
+        <div class="card-head">Bewertung</div>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-label">Noten gesetzt</div>
+            <div class="stat-value" id="stFilled">0 / 0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Fehler</div>
+            <div class="stat-value big" id="stErrors">—</div>
+          </div>
+        </div>
+        <div class="bar"><div class="bar-fill" id="stBar"></div></div>
+        <div class="verdict" id="stVerdict">Noch nicht geprüft</div>
+        <div class="widget" id="widgetBox">
+          <div class="widget-title" id="widgetTitle">Bereit?</div>
+          <div class="widget-sub" id="widgetSub">Setze Noten und drücke „Prüfen“.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">Rückmeldung</div>
+        <div class="fb-list" id="fbList"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">Ausgewählter Ton</div>
+        <div id="spanInfo"></div>
+      </section>
+
+      <section class="card hint">
+        <div class="card-head">Gattung im Blick</div>
+        <div class="staff-legend" id="staffLegend"></div>
+        <p id="speciesSummary"></p>
+        <p class="keys muted small">
+          Klick = Note setzen · Rechtsklick = löschen · ↑↓ = Tonhöhe · Shift+↑↓ = Oktave ·
+          A–G = Tonname · ←→ = Takt wählen · Leertaste = hören · ⌘Z = rückgängig
+        </p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="modal hidden" id="guideModal">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <div class="guide-tabs" id="guideTabs"></div>
+      <button id="guideClose" class="ghost small">Schließen ✕</button>
+    </div>
+    <div class="modal-body" id="guideBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/theory.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/notation.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/solution.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
