@@ -213,12 +213,8 @@
     });
     renderEmptyHint();
     // vertikal zentrieren, solange das Notenbild in das Blatt passt
-    if (!state.mobile) {
-      var svgH = svg.getAttribute('height') | 0;
-      panel.style.alignItems = svgH + 20 < panel.clientHeight ? 'center' : 'flex-start';
-    } else {
-      panel.style.alignItems = 'flex-start';
-    }
+    var svgH = parseInt(svg.getAttribute('height'), 10) || 0;
+    panel.style.alignItems = svgH + 24 < panel.clientHeight ? 'center' : 'flex-start';
     if (state.mobile) scrollToSlot(state.playIndex != null ? state.playIndex : state.selected);
   }
 
