@@ -35,6 +35,15 @@ löschen; die Werkzeugleiste unter dem Notenblatt hat „Note löschen", „Rüc
 - **Wiedergabe** mit eigenem WebAudio-Synth (zwei Stimmen, Tempo 48–132, Metronom,
   „nur Gegenstimme"), Playback-Hervorhebung.
 - **MIDI-Export** (Format 1, zwei Spuren, Tempo) für Logic/Cubase/Studio One.
+- **Zweisprachig (DE/EN)** über den Einstellungs-Tab — Oberfläche, Gattungs- und Intervallnamen,
+  Regeltexte, Musterlösung, Leitfaden und Glossar wechseln komplett die Sprache.
+- **Echte Pause**: Play/Pause stoppt Töne und Metronom sofort; erneutes Play beginnt die
+  Sequenz von vorne.
+- **Fortschritt**: Balken über alle Übungen (Cantus firmus × Gattung × Stimmlage = 80),
+  zusätzlich pro Gattung; wird lokal mitgespeichert.
+- **Weitermachen, wo du warst**: Gattung, Cantus firmus, Stimmlage, Auswahl, Tempo und Sprache
+  werden beim Start wiederhergestellt.
+- **Tempo bis 150 BPM** (einstellbar im Einstellungs-Tab).
 - **Musterlösung**: erzeugt eine geprüfte Beispiel-Gegenstimme (Aufbau + Feinschliff mit der
   eigenen Prüf-Engine als Bewertung, Seed pro Aufruf) — nur Läufe ohne Regelverstoß werden
   eingetragen; ⌘Z stellt den eigenen Stand wieder her.
