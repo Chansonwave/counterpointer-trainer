@@ -3,7 +3,19 @@
 Ein eigenständiger, offline laufender Kontrapunkt-Trainer im Stil von **Counterpointer 3**
 (Ars Nova Software) — komplett neu gebaut, ohne fremden Code, mit eigener Musiktheorie-Engine.
 
-**Installierte App:** `~/Downloads/Counterpointer.app` (natives macOS-Fenster, WebKit)
+**Web-Version (iPhone/iPad/Desktop):** https://chansonwave.github.io/counterpointer-trainer/
+**macOS-App:** `~/Downloads/Counterpointer.app` (natives Fenster, WebKit)
+
+### Auf dem iPhone installieren
+
+1. Link in **Safari** öffnen: https://chansonwave.github.io/counterpointer-trainer/
+2. **Teilen**-Symbol → **„Zum Home-Bildschirm"** → *Hinzufügen*
+3. Die App startet danach im Vollbild ohne Browserleiste und funktioniert **offline**
+   (Service Worker cached alle Dateien nach dem ersten Laden).
+
+Bedienung am Telefon: ins System tippen = Note setzen, nochmal auf denselben Ton tippen =
+löschen; die Werkzeugleiste unter dem Notenblatt hat „Note löschen", „Rückgängig" und
+„Hören"; das Notenblatt scrollt horizontal.
 
 ## Was die App kann
 
